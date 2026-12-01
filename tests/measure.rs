@@ -1,7 +1,12 @@
 use mdbook_preprocessor::book::{Book, BookItem, Chapter};
+use mdbook_preprocessor::{PreprocessorContext, config::Config};
 use mdbook_tailor::measure;
 use pretty_assertions::assert_eq;
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::Path,
+    process::{Command, Stdio},
+};
 
 const TEST_DIR: &str = "tests/fixtures/";
 const TEST_MD: &str = "test.md";
@@ -115,4 +120,42 @@ fn converts_image_inside_attributed_div_in_media_slider() {
     assert!(output.contains("<div class=\"ft-definition\">"));
     assert!(output.contains(r#"<img src="test5.avif" alt="エーブイアイえふ" width="59" height="44" loading="lazy">"#));
     assert!(output.contains("テスト\n</div>\n</media-slider>"));
+}
+
+#[test]
+fn uses_the_source_directory_from_book_config() {
+    let config = r#"[book]
+src = "tests/fixtures"
+"#
+    .parse::<Config>()
+    .expect("book config should parse");
+    let context = PreprocessorContext::new(std::env::current_dir().unwrap(), config, "html".to_owned());
+    let mut book = Book::new();
+    book.push_item(BookItem::Chapter(Chapter::new(
+        "Custom source directory",
+        "![image](test1.png)".to_owned(),
+        Path::new("test.md"),
+        vec![],
+    )));
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_mdbook-tailor"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("preprocessor should start");
+    serde_json::to_writer(child.stdin.take().expect("stdin should be available"), &(context, book))
+        .expect("preprocessor input should serialize");
+
+    let output = child.wait_with_output().expect("preprocessor should finish");
+    assert!(output.status.success());
+    let book: Book = serde_json::from_slice(&output.stdout).expect("preprocessor output should parse");
+    let content = book
+        .iter()
+        .find_map(|item| match item {
+            BookItem::Chapter(chapter) => Some(chapter.content.as_str()),
+            _ => None,
+        })
+        .expect("book should contain a chapter");
+
+    assert!(content.contains(r#"<img src="test1.png" alt="image" width="50" height="28" fetchpriority="high">"#));
 }

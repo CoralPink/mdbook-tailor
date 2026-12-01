@@ -10,8 +10,6 @@ use semver::{Version, VersionReq};
 
 use crate::tailor_lib::Tailor;
 
-const DEFAULT_BOOK_SRC: &str = "src";
-
 mod tailor_lib {
     use super::*;
 
@@ -29,7 +27,7 @@ mod tailor_lib {
         }
 
         fn run(&self, ctx: &PreprocessorContext, book: Book) -> Result<Book> {
-            mdbook_tailor::measure(ctx.root.join(DEFAULT_BOOK_SRC), book)
+            mdbook_tailor::measure(ctx.root.join(&ctx.config.book.src), book)
         }
 
         fn supports_renderer(&self, renderer: &str) -> Result<bool> {
