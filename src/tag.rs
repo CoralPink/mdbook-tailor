@@ -161,13 +161,12 @@ pub fn prepare_media_slider(content: &str) -> (String, Vec<(Range<usize>, String
         if stack
             .iter()
             .any(|frame| matches!(&frame.kind, FenceKind::MediaSlider(_)))
+            && is_div_wrapper_line(body)
         {
-            if is_div_wrapper_line(body) {
-                parser_bytes[line_range.clone()].fill(b' ');
-                replacements.push((line_range, body.to_owned()));
-                offset += line.len();
-                continue;
-            }
+            parser_bytes[line_range.clone()].fill(b' ');
+            replacements.push((line_range, body.to_owned()));
+            offset += line.len();
+            continue;
         }
 
         if let Some((marker, len, info)) = fence_open(body) {

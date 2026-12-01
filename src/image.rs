@@ -10,6 +10,13 @@ const CLR_Y: &str = "\x1b[33m";
 const IMG_LOADING_LAZY: &str = r#"loading="lazy""#;
 const IMG_FETCHPRIORITY_HIGH: &str = r#"fetchpriority="high""#;
 
+pub(crate) struct ImageInfo<'a> {
+    pub url: &'a str,
+    pub alt: &'a str,
+    pub title: &'a str,
+    pub range: Range<usize>,
+}
+
 fn build_img_tag(buf: &mut WriteBuf, url: &str, alt: &str, title: &str, width: usize, height: usize, count: u32) {
     buf.push_str("<img src=\"");
     buf.push_str(url);
@@ -40,15 +47,12 @@ fn build_img_tag(buf: &mut WriteBuf, url: &str, alt: &str, title: &str, width: u
 pub(crate) fn replace_image(
     src: &Path,
     mdfile: &Path,
-    url: &str,
-    alt: &str,
-    title: &str,
-    image_range: Range<usize>,
+    image: ImageInfo<'_>,
     count: u32,
     replacements: &mut Vec<(Range<usize>, String)>,
 ) {
     let dir = mdfile.parent().unwrap_or_else(|| Path::new(""));
-    let path = src.join(dir).join(url);
+    let path = src.join(dir).join(image.url);
 
     match imagesize::size(&path) {
         Ok(size) => {
@@ -56,15 +60,15 @@ pub(crate) fn replace_image(
 
             build_img_tag(
                 &mut out,
-                &escape_html_attr(url),
-                &escape_html_attr(alt),
-                title,
+                &escape_html_attr(image.url),
+                &escape_html_attr(image.alt),
+                image.title,
                 size.width,
                 size.height,
                 count,
             );
 
-            replacements.push((image_range, out.into_string()));
+            replacements.push((image.range, out.into_string()));
         }
         Err(_) => {
             // Images that failed to process will not be added to the replacement list and will remain in Markdown format.

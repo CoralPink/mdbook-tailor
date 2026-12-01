@@ -10,7 +10,10 @@ use mdbook_preprocessor::{
 };
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
-use crate::{image::replace_image, tag::prepare_media_slider};
+use crate::{
+    image::{ImageInfo, replace_image},
+    tag::prepare_media_slider,
+};
 
 fn process_image_events<'a, I>(src: &Path, mdfile: &Path, mut events: I, replacements: &mut Vec<(Range<usize>, String)>)
 where
@@ -62,7 +65,18 @@ where
         }
 
         count += 1;
-        replace_image(src, mdfile, &url, &alt, &title, image_range, count, replacements);
+        replace_image(
+            src,
+            mdfile,
+            ImageInfo {
+                url: &url,
+                alt: &alt,
+                title: &title,
+                range: image_range,
+            },
+            count,
+            replacements,
+        );
     }
 }
 
