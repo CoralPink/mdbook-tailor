@@ -93,6 +93,13 @@ jobs:
           : > "$direct_commits_file"
 
           while IFS= read -r commit; do
+            if [ "$commit" = "$GITHUB_SHA" ]; then
+              commit_subject="$(git show -s --format=%s "$commit")"
+              case "$commit_subject" in
+                "Release $GITHUB_REF_NAME"*) continue ;;
+              esac
+            fi
+
             associated_pr_count="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" --jq 'length')"
 
             if [ "$associated_pr_count" -eq 0 ]; then
