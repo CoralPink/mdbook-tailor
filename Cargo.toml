@@ -16,7 +16,7 @@ imagesize = "=0.15.0"
 mdbook-preprocessor = "=0.5.4"
 pulldown-cmark = "=0.13.6"
 semver = "=1.0.28"
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 
 [dev-dependencies]
 pretty_assertions = "=1.4.1"
